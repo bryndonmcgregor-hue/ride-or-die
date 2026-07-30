@@ -15,6 +15,9 @@ export type Database = {
           speed_mph: number | null; drop_feet: number | null; image_url: string | null
           image_alt: string | null; accent_color: string; badge: string | null
           status: 'operating' | 'seasonal' | 'closed' | 'announced'
+          source_name: string | null; source_id: string | null; source_rank: number | null
+          source_score: number | null; source_url: string | null; source_updated_on: string | null
+          manufacturer: string | null
         }
         Insert: never
         Update: never
