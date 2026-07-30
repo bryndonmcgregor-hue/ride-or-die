@@ -28,6 +28,7 @@ import { RatingModal } from './components/RatingModal'
 import { ReviewsModal } from './components/ReviewsModal'
 import { signOut, useAuth, userDisplayName } from './hooks/useAuth'
 import './App.css'
+import './retro.css'
 
 function SwipeDeck({ coasters, onSwipe }: { coasters: Coaster[]; onSwipe: (coasterId: string, choice: SwipeChoice) => void }) {
   const [index, setIndex] = useState(0)
@@ -196,6 +197,8 @@ function App() {
       ),
     [coasters, query],
   )
+  const discoverCoasters = query ? filtered : filtered.slice(0, 9)
+  const importedSource = coasters.find((coaster) => coaster.sourceName)
 
   const toggleLike = (id: string) => {
     setLiked((current) =>
@@ -257,12 +260,25 @@ function App() {
           {user ? <LogOut size={17} /> : <UserRound size={18} />}
           <span>{authLoading ? 'Checking…' : user ? `${userDisplayName(user)} · Sign out` : 'Sign in'}</span>
         </button>
+        <div className="window-controls" aria-hidden="true"><span>_</span><span>□</span><span>×</span></div>
       </header>
+      <div className="retro-menubar" aria-hidden="true">
+        <span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>V</u>iew</span><span>F<u>a</u>vorites</span><span><u>H</u>elp</span>
+      </div>
+      <div className="retro-addressbar">
+        <strong>Address</strong>
+        <div><span>🎢</span> ride-or-die://world-wide-scream-web</div>
+        <button onClick={() => setActiveTab('discover')}>Go!</button>
+      </div>
+      <div className="retro-ticker" aria-hidden="true">
+        <span>★ WELCOME, WEB SURFER ★ BEST VIEWED WITH BOTH HANDS INSIDE THE VEHICLE ★ NO PLUG-INS REQUIRED, JUST QUESTIONABLE COURAGE ★</span>
+      </div>
 
       <main>
         {activeTab === 'discover' ? (
           <>
             <section className="hero-section">
+              <div className="window-caption"><span>ride_or_die.exe</span><small>Connected at 56 scream/s</small></div>
               <div className="eyebrow"><Sparkles size={14} /> DEFINITIVE SCIENCE, PROBABLY</div>
               <h1>Find your next<br /><span>bad decision.</span></h1>
               <p>Rate the rides. Roast the restraints. Settle the front-row-versus-back-row debate once and for all.</p>
@@ -280,6 +296,15 @@ function App() {
             </section>
 
             <section className="content-section">
+              {importedSource && (
+                <div className="source-banner">
+                  <span>🌐 EXTERNAL RANKING CACHE</span>
+                  <p>
+                    Default order imported from <a href={importedSource.sourceUrl ?? '#'} target="_blank" rel="noreferrer">{importedSource.sourceName}</a>
+                    {importedSource.sourceUpdatedOn ? ` · source updated ${importedSource.sourceUpdatedOn}` : ''}. Your Ride or Die reviews remain gloriously independent.
+                  </p>
+                </div>
+              )}
               <div className="section-heading">
                 <div>
                   <span className="kicker"><Flame size={15} /> TRENDING THIS WEEK</span>
@@ -289,7 +314,7 @@ function App() {
               </div>
 
               <div className="coaster-grid">
-                {filtered.map((coaster) => (
+                {discoverCoasters.map((coaster) => (
                   <article className="coaster-card" key={coaster.id} style={{ '--accent': coaster.accent } as CSSProperties}>
                     <div className="card-image">
                       <img src={coaster.image} alt={`${coaster.name} roller coaster`} />
@@ -303,7 +328,11 @@ function App() {
                     <div className="card-body">
                       <div className="card-title-row">
                         <div><h3>{coaster.name}</h3><p>{coaster.park}</p></div>
-                        <div className="score"><Star size={15} fill="currentColor" /> <strong>{coaster.rating}</strong><small>{coaster.ratings}</small></div>
+                        <div className="score">
+                          <Star size={15} fill="currentColor" />
+                          <strong>{coaster.rating || '—'}</strong>
+                          <small>{coaster.ratings} local</small>
+                        </div>
                       </div>
                       <p className="location"><MapPin size={14} /> {coaster.location}</p>
                       <p className="tagline">“{coaster.tagline}”</p>
@@ -311,15 +340,15 @@ function App() {
                         <MessageCircle size={14} /> Read {coaster.ratings} rider {coaster.ratings === '1' ? 'receipt' : 'receipts'} <ChevronRight size={14} />
                       </button>
                       <div className="stats">
-                        <span><small>TOP SPEED</small>{coaster.speed}</span>
-                        <span><small>BIG DROP</small>{coaster.drop}</span>
+                        <span><small>{coaster.sourceRank ? 'SOURCE RANK' : 'TOP SPEED'}</small>{coaster.sourceRank ? `#${coaster.sourceRank}` : coaster.speed}</span>
+                        <span><small>{coaster.sourceScore != null ? 'SOURCE SCORE' : 'BIG DROP'}</small>{coaster.sourceScore != null ? coaster.sourceScore.toFixed(2) : coaster.drop}</span>
                         <button onClick={() => openRating(coaster)}>I rode this <ChevronRight size={16} /></button>
                       </div>
                     </div>
                   </article>
                 ))}
               </div>
-              {filtered.length === 0 && <div className="empty-state"><span>🎢</span><h3>No coaster found.</h3><p>Either it doesn't exist or it has entered witness protection.</p></div>}
+              {discoverCoasters.length === 0 && <div className="empty-state"><span>🎢</span><h3>No coaster found.</h3><p>Either it doesn't exist or it has entered witness protection.</p></div>}
             </section>
 
             <section className="cta-section">
@@ -332,13 +361,27 @@ function App() {
             <span className="kicker"><Medal size={15} /> TOTALLY SERIOUS RANKINGS</span>
             <h1>Global bragging rights.</h1>
             <p>The rides everyone loves, based on thousands of ratings and absolutely no bribery that we can prove.</p>
+            {importedSource && (
+              <div className="ranking-source">
+                <strong>DEFAULT ORDER: {importedSource.sourceName}</strong>
+                <span>Imported rankings are the starting grid. Local reviews are shown separately and never impersonate the source score.</span>
+              </div>
+            )}
+            <label className="ranking-search">
+              <Search size={17} />
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a coaster in the giant internet list..." />
+            </label>
             <div className="ranking-list">
-              {coasters.map((coaster) => (
+              {filtered.map((coaster) => (
                 <article key={coaster.id}>
-                  <strong className="ranking-number">0{coaster.rank}</strong>
+                  <strong className="ranking-number">{String(coaster.rank).padStart(3, '0')}</strong>
                   <img src={coaster.image} alt="" />
-                  <div><h2>{coaster.name}</h2><p>{coaster.park} · {coaster.location}</p></div>
-                  <span className="ranking-score"><Star size={17} fill="currentColor" /> {coaster.rating}</span>
+                  <div><h2>{coaster.name}</h2><p>{coaster.park} · {coaster.location}</p><small>{coaster.manufacturer}</small></div>
+                  <span className="ranking-score">
+                    <Star size={17} fill="currentColor" />
+                    {coaster.sourceScore != null ? coaster.sourceScore.toFixed(2) : coaster.rating || '—'}
+                    <small>{coaster.sourceScore != null ? 'source' : `${coaster.ratings} local`}</small>
+                  </span>
                   <button onClick={() => openRating(coaster)}>Rate it</button>
                 </article>
               ))}
@@ -348,6 +391,12 @@ function App() {
           <SwipeDeck coasters={coasters} onSwipe={handleSwipe} />
         )}
       </main>
+
+      <footer className="retro-statusbar">
+        <span>🟢 Internet zone</span>
+        <span>{dataMode === 'live' ? `${coasters.length} objects received` : 'Reconnecting to the scream server…'}</span>
+        <span>© 1999–2026 Ride or Die</span>
+      </footer>
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
         <button className={activeTab === 'discover' ? 'active' : ''} onClick={() => setActiveTab('discover')}><Home /><span>Discover</span></button>
